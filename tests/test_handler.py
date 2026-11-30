@@ -71,3 +71,9 @@ def test_no_em_dashes_in_alert_text():
     for mod in pkgutil.iter_modules(watchpost.responders.__path__):
         source = inspect.getsource(importlib.import_module(f"watchpost.responders.{mod.name}"))
         assert chr(0x2014) not in source, mod.name
+
+
+def test_malformed_topic_arn_does_not_crash(aws):
+    # A topic name instead of a full ARN must be logged, not raised.
+    result = run(load_event("root-console-login"), topic_arn="not-an-arn")
+    assert result["matched"] == ["root_activity"]

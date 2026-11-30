@@ -83,8 +83,8 @@ def format_alert(action: Action, mode: str, event: Event) -> tuple[str, str]:
 
 def notify(topic_arn: str, action: Action, mode: str, event: Event) -> None:
     subject, body = format_alert(action, mode, event)
-    region = topic_arn.split(":")[3]  # the topic can live in a different region than the event
     try:
+        region = topic_arn.split(":")[3]  # the topic can live in a different region than the event
         boto3.client("sns", region_name=region).publish(TopicArn=topic_arn, Subject=subject, Message=body)
     except Exception:
         # The alert is still in the logs. Do not let a broken topic hide the fix.

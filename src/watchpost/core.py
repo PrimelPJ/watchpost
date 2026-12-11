@@ -97,7 +97,6 @@ class Settings:
     max_actions_per_event: int = 50
     max_notification_retries: int = 3
     notification_timeout_seconds: int = 10
-    snapshot_retention_days: int = 90
     alert_on_config_changes: bool = True
     alert_on_mfa_changes: bool = True
     alert_on_kms_key_deletion: bool = True
@@ -122,7 +121,6 @@ class Settings:
             max_actions_per_event=int(os.environ.get("WATCHPOST_MAX_ACTIONS", "50")),
             max_notification_retries=int(os.environ.get("WATCHPOST_NOTIFY_RETRIES", "3")),
             notification_timeout_seconds=int(os.environ.get("WATCHPOST_NOTIFY_TIMEOUT", "10")),
-            snapshot_retention_days=int(os.environ.get("WATCHPOST_SNAPSHOT_RETENTION_DAYS", "90")),
             alert_on_config_changes=os.environ.get("WATCHPOST_ALERT_ON_CONFIG_CHANGES", "true").lower() != "false",
             alert_on_mfa_changes=os.environ.get("WATCHPOST_ALERT_ON_MFA_CHANGES", "true").lower() != "false",
             alert_on_kms_key_deletion=os.environ.get("WATCHPOST_ALERT_ON_KMS_KEY_DELETION", "true").lower() != "false",

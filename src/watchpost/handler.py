@@ -6,6 +6,7 @@ import json
 import logging
 
 import boto3
+from botocore.config import Config
 
 from . import responders  # noqa: F401  (adds the responders to the list)
 from .core import RESPONDERS, Action, Context, Event, Settings
@@ -57,7 +58,7 @@ def handle(raw: dict, settings: Settings) -> dict:
     for action in actions:
         log.info(json.dumps({"watchpost": action.to_dict(), "mode": settings.mode, "account": event.account}))
         if settings.topic_arn:
-            notify(settings.topic_arn, action, settings.mode, event)
+            notify(settings.topic_arn, action, settings.mode, event, settings)
 
     result = {"mode": settings.mode, "matched": matched, "actions": [a.to_dict() for a in actions]}
     if failed:
@@ -81,11 +82,19 @@ def format_alert(action: Action, mode: str, event: Event) -> tuple[str, str]:
     return subject, "\n".join(lines)
 
 
-def notify(topic_arn: str, action: Action, mode: str, event: Event) -> None:
+def notify(topic_arn: str, action: Action, mode: str, event: Event, settings: Settings | None = None) -> None:
     subject, body = format_alert(action, mode, event)
+    settings = settings or Settings()
+    # Bound SNS calls so a slow or unreachable topic cannot eat the whole Lambda timeout.
+    config = Config(
+        connect_timeout=settings.notification_timeout_seconds,
+        read_timeout=settings.notification_timeout_seconds,
+        retries={"max_attempts": settings.max_notification_retries, "mode": "standard"},
+    )
     try:
         region = topic_arn.split(":")[3]  # the topic can live in a different region than the event
-        boto3.client("sns", region_name=region).publish(TopicArn=topic_arn, Subject=subject, Message=body)
+        sns = boto3.client("sns", region_name=region, config=config)
+        sns.publish(TopicArn=topic_arn, Subject=subject, Message=body)
     except Exception:
         # The alert is still in the logs. Do not let a broken topic hide the fix.
         log.exception("could not publish alert to %s", topic_arn)

@@ -77,3 +77,28 @@ def test_malformed_topic_arn_does_not_crash(aws):
     # A topic name instead of a full ARN must be logged, not raised.
     result = run(load_event("root-console-login"), topic_arn="not-an-arn")
     assert result["matched"] == ["root_activity"]
+
+
+def test_sns_client_uses_notification_settings(monkeypatch):
+    from watchpost import handler
+    from watchpost.core import Settings
+
+    seen = {}
+
+    class FakeSNS:
+        def publish(self, **kw):
+            seen["published"] = kw["TopicArn"]
+
+    def fake_client(service, region_name=None, config=None):
+        seen["config"] = config
+        return FakeSNS()
+
+    monkeypatch.setattr(handler.boto3, "client", fake_client)
+    settings = Settings(max_notification_retries=5, notification_timeout_seconds=4)
+    action = Action(responder="x", severity="high", resource="r", problem="p", response="d")
+    handler.notify("arn:aws:sns:us-east-1:123456789012:t", action, "alert", Event({}), settings)
+
+    assert seen["published"].endswith(":t")
+    assert seen["config"].connect_timeout == 4
+    assert seen["config"].read_timeout == 4
+    assert seen["config"].retries == {"max_attempts": 5, "mode": "standard"}

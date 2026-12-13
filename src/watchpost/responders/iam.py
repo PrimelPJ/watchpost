@@ -66,6 +66,8 @@ def _root_activity(event: Event) -> bool:
     _root_activity,
 )
 def root_activity(event: Event, ctx: Context) -> list[Action]:
+    if not ctx.settings.alert_on_root_activity:
+        return []
     if event.name == "ConsoleLogin":
         mfa = (event.detail.get("additionalEventData") or {}).get("MFAUsed") == "Yes"
         return [

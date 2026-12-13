@@ -56,6 +56,11 @@ def test_root_access_key(aws):
     assert "root" in action["problem"].lower()
 
 
+def test_root_alerts_can_be_turned_off(aws):
+    for name in ("root-console-login", "root-access-key-created"):
+        assert run(load_event(name), alert_on_root_activity=False)["actions"] == []
+
+
 def make_trail():
     s3 = client("s3")
     s3.create_bucket(Bucket="acme-trail", CreateBucketConfiguration={"LocationConstraint": "ca-central-1"})
